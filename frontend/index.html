@@ -1,0 +1,787 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#14213d">
+<title>VoiceBridge – speak your language, be heard in theirs</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hind:wght@400;500;700&display=swap">
+<style>
+:root{--bg:#f2f4f9;--ink:#14213d;--muted:#6b7694;--card:#fff;--line:#dfe4ef;--key:#e6eaf3;--you:#0f766e;--them:#f2a900;--green:#2fb457;--red:#e5372e;--blue:#2563eb}
+@media (prefers-color-scheme:dark){:root{--bg:#0b1020;--ink:#eef1f6;--muted:#9aa5c4;--card:#151c33;--line:#252e4f;--key:#1e2744;--blue:#6ea0ff}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;font-family:Hind,system-ui,sans-serif;background:#d5dbea;color:var(--ink);display:flex;justify-content:center;align-items:center}
+@media (prefers-color-scheme:dark){body{background:#04060d}}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+button:disabled{cursor:not-allowed}
+button:focus-visible,input:focus-visible,select:focus-visible,.row:focus-visible{outline:3px solid var(--them);outline-offset:2px}
+input,select{width:100%;padding:12px;font:inherit;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
+label{display:block;font-weight:500;margin:12px 0 4px}
+svg{display:block;fill:currentColor}
+
+/* phone frame */
+.phone{position:relative;width:100%;height:100dvh;max-width:430px;background:var(--bg);overflow:hidden;display:flex;flex-direction:column}
+@media (min-width:520px){.phone{height:min(860px,96dvh);border-radius:38px;border:8px solid #0b0f1c;box-shadow:0 30px 80px rgba(10,20,50,.35)}}
+.screen{position:absolute;inset:0;display:flex;flex-direction:column}
+
+/* register */
+#reg{padding:36px 22px 24px;overflow:auto}
+#reg h1{font-size:2rem;margin:8px 0 4px}
+.sub{color:var(--muted);margin:0 0 16px;max-width:42ch}
+.btn-primary{width:100%;margin-top:18px;padding:14px;border-radius:12px;background:var(--ink);color:var(--bg);font-weight:700}
+.err{color:#b42318;min-height:1.2em;margin:8px 0 0}
+@media (prefers-color-scheme:dark){.err{color:#ff8a80}}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips button{padding:8px 12px;border:1px solid var(--line);border-radius:999px;background:var(--card);font-size:.85rem}
+.warn{background:#fff4d6;color:#6b4a00;border-radius:10px;padding:10px 12px;margin:0 0 14px;font-size:.9rem}
+
+/* header + tabs */
+.top{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:16px 18px 6px}
+.top h1{font-size:1.9rem;margin:0}
+.top .right{display:flex;align-items:center;gap:14px}
+.link{color:var(--blue);font-weight:500;font-size:1.05rem}
+.link.plus{font-size:1.8rem;line-height:1}
+.me{display:flex;align-items:center;gap:6px;font-size:.78rem;color:var(--muted);padding:4px 10px;border:1px solid var(--line);border-radius:999px;background:var(--card);max-width:55%}
+.me span.t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sdot{width:8px;height:8px;border-radius:50%;background:var(--muted);flex:none}
+.sdot.on{background:var(--green)}
+.content{flex:1;min-height:0;position:relative}
+.tab{position:absolute;inset:0;display:flex;flex-direction:column;overflow:auto}
+.tabbar{display:flex;border-top:1px solid var(--line);background:var(--card);padding:6px 0 max(8px,env(safe-area-inset-bottom))}
+.tabbar button{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:.7rem;color:var(--muted);padding:6px 0;position:relative}
+.tabbar button svg{width:24px;height:24px}
+.tabbar button[aria-selected=true]{color:var(--blue)}
+.badge{position:absolute;top:0;left:56%;min-width:18px;height:18px;border-radius:9px;background:var(--red);color:#fff;font-size:.7rem;font-weight:700;display:flex;align-items:center;justify-content:center;padding:0 5px}
+
+/* keypad */
+.dial{align-items:center;justify-content:flex-end;padding:0 24px 16px}
+.disp{min-height:96px;width:100%;text-align:center;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;margin-bottom:6px}
+.num{font-size:2.3rem;font-weight:500;letter-spacing:1px;min-height:2.9rem;white-space:nowrap}
+.hint{color:var(--muted);font-size:.92rem;min-height:1.4rem}
+.hint.bad{color:var(--red)}
+.pad,.dialrow{display:grid;grid-template-columns:repeat(3,76px);gap:14px 22px;justify-content:center}
+.pad{margin:8px 0 14px}
+.key{width:76px;height:76px;border-radius:50%;background:var(--key);display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1}
+.key b{font-size:1.9rem;font-weight:500}
+.key small{font-size:.6rem;letter-spacing:2px;color:var(--muted);margin-top:3px;min-height:.7rem}
+.key:active{background:var(--line)}
+.key.dim{opacity:.4}
+.callbtn{grid-column:2;width:76px;height:76px;border-radius:50%;background:var(--green);color:#fff;display:flex;align-items:center;justify-content:center}
+.callbtn:disabled{opacity:.35}
+.callbtn svg{width:32px;height:32px}
+.delbtn{grid-column:3;width:76px;height:76px;display:flex;align-items:center;justify-content:center;color:var(--muted)}
+.delbtn svg{width:30px;height:30px}
+@media (max-height:720px){.pad,.dialrow{grid-template-columns:repeat(3,64px);gap:10px 20px}.key,.callbtn,.delbtn{width:64px;height:64px}.key b{font-size:1.6rem}.disp{min-height:70px}.num{font-size:2rem}}
+@keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.shake{animation:shake .25s}
+
+/* lists */
+.search{margin:4px 16px 8px;width:auto;border:0;background:var(--key);border-radius:12px}
+.sec{position:sticky;top:0;padding:4px 18px;font-size:.8rem;font-weight:700;color:var(--muted);background:var(--bg);z-index:1}
+.row{display:flex;align-items:center;gap:12px;padding:10px 18px;cursor:pointer;border-bottom:1px solid var(--line)}
+.row:hover{background:var(--card)}
+.avatar{width:44px;height:44px;border-radius:50%;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;position:relative;flex:none}
+.avatar.big{width:116px;height:116px;font-size:2.6rem}
+.presence{position:absolute;right:-1px;bottom:-1px;width:13px;height:13px;border-radius:50%;background:var(--green);border:2px solid var(--bg)}
+.presence.busy{background:var(--them)}
+.mid{flex:1;min-width:0}
+.nm{font-weight:500;font-size:1.05rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nm.missed{color:var(--red)}
+.sb{color:var(--muted);font-size:.85rem}
+.acts{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:.8rem}
+.ib{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:var(--muted)}
+.ib svg{width:22px;height:22px}
+.ib.on{color:#f2a900}
+.ib.go{background:var(--green);color:#fff}
+.ib.go svg{width:18px;height:18px}
+.ib.del{color:var(--red)}
+.empty{margin:auto;text-align:center;color:var(--muted);padding:40px;max-width:32ch}
+.seg{display:flex;margin:4px 16px 8px;background:var(--key);border-radius:10px;padding:2px}
+.seg button{flex:1;padding:6px;border-radius:8px;font-size:.9rem}
+.seg button[aria-pressed=true]{background:var(--card);font-weight:700}
+
+/* sheet + toast */
+.sheet-bg{position:absolute;inset:0;background:rgba(0,0,0,.4);display:flex;align-items:flex-end;z-index:20}
+.sheet{background:var(--card);width:100%;border-radius:20px 20px 0 0;padding:18px 18px 24px}
+.sheet h2{margin:0 0 4px}
+.sheet .two{display:flex;gap:10px}
+.sheet .two button{flex:1;padding:12px;border-radius:10px;font-weight:700;margin-top:16px}
+.btn-ghost{border:1px solid var(--line)}
+.btn-fill{background:var(--ink);color:var(--bg)}
+.toast{position:absolute;left:50%;bottom:92px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;z-index:60;max-width:90%;font-size:.9rem;text-align:center}
+
+/* call screen (always dark, like a real phone) */
+.call{z-index:30;background:linear-gradient(180deg,#14213d,#0a1022);color:#fff;padding:40px 16px 26px;align-items:center}
+.call .who{text-align:center}
+.call .who .avatar{margin:0 auto 14px}
+.call h2{margin:0;font-size:1.8rem;font-weight:500}
+.call .cnum{color:rgba(255,255,255,.65)}
+#cStatus{font-size:1.15rem;margin-top:8px}
+#cHint{color:rgba(255,255,255,.65);font-size:.85rem;min-height:1.3rem;margin-top:2px}
+.chip{display:inline-block;padding:2px 10px;border-radius:999px;background:rgba(255,255,255,.14);font-size:.75rem;margin-top:6px}
+.call .spacer{flex:1}
+.call[data-mode=active] .spacer{display:none}
+#log{flex:1;width:100%;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:10px;margin:12px 0;padding:4px}
+#log:empty::before{content:"Start talking – your words are translated as you speak.";color:rgba(255,255,255,.5);text-align:center;margin:auto;max-width:30ch}
+.call:not([data-mode=active]) #log{display:none}
+.msg{max-width:85%;padding:10px 13px;border-radius:14px;line-height:1.4;background:rgba(255,255,255,.1)}
+.msg small{display:block;color:rgba(255,255,255,.65);margin-top:4px}
+.msg.you{align-self:flex-start;border-left:6px solid #2dd4bf}
+.msg.them{align-self:flex-end;border-right:6px solid var(--them);text-align:right}
+.msg.interim{opacity:.55}
+.msg .pv{margin-top:8px;padding:6px 12px;font-size:.85rem;background:rgba(255,255,255,.18);border-radius:10px}
+.ctrls{display:flex;gap:40px;justify-content:center;align-items:flex-start}
+.ctrls [data-show]{display:none}
+.call[data-mode=out] .ctrls [data-show~=out],.call[data-mode=incoming] .ctrls [data-show~=incoming],.call[data-mode=active] .ctrls [data-show~=active]{display:flex}
+.cbtn{flex-direction:column;align-items:center;gap:8px;font-size:.85rem}
+.cbtn i{width:68px;height:68px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.16)}
+.cbtn i svg{width:30px;height:30px}
+.cbtn.red i{background:var(--red)}
+.cbtn.green i{background:var(--green)}
+.cbtn.red i svg{transform:rotate(135deg)}
+.cbtn.on i{background:#fff;color:#14213d}
+@keyframes ring{0%{box-shadow:0 0 0 0 rgba(47,180,87,.55)}100%{box-shadow:0 0 0 26px rgba(47,180,87,0)}}
+.call[data-mode=incoming] .avatar,.call[data-mode=out] .avatar{animation:ring 1.6s infinite}
+@media (prefers-reduced-motion:reduce){.call .avatar{animation:none!important}.shake{animation:none}}
+</style>
+</head>
+<body>
+<div class="phone" id="phone">
+
+  <!-- ============ SIGN-IN (your SIM) ============ -->
+  <section class="screen" id="reg">
+    <h1>VoiceBridge</h1>
+    <p class="sub">Speak in your language. The other person hears you in theirs, as you talk.</p>
+    <div class="warn" id="srWarn" hidden>This browser has no speech recognition. Open the site in Chrome or Edge.</div>
+    <label for="rName">Your name</label><input id="rName" autocomplete="name" maxlength="30">
+    <label for="rNum">Your phone number (10 digits)</label><input id="rNum" inputmode="numeric" autocomplete="tel-national" placeholder="e.g. 98230 14567">
+    <label for="rLang">I speak</label><select id="rLang"></select>
+    <button class="btn-primary" id="rGo">Go online</button>
+    <p class="err" id="rErr" role="alert"></p>
+    <label>Quick start – pick a demo number</label>
+    <div class="chips" id="demoChips"></div>
+    <p class="sub" style="margin-top:16px">Open this page on two devices (or two tabs), sign in with two different numbers, then dial each other. Use headphones so the speaker doesn't feed back into the mic.</p>
+  </section>
+
+  <!-- ============ PHONE APP ============ -->
+  <section class="screen" id="home" hidden>
+    <div class="top">
+      <h1 id="title">Keypad</h1>
+      <div class="right">
+        <button class="link" id="clearBtn" hidden>Clear</button>
+        <button class="link" id="editBtn" hidden>Edit</button>
+        <button class="link plus" id="addBtn" aria-label="Add contact" hidden>+</button>
+        <button class="me" id="meBtn" title="Tap to switch number"><span class="sdot" id="meDot"></span><span class="t" id="meText"></span></button>
+      </div>
+    </div>
+
+    <div class="content">
+      <div class="tab" id="tab-favs" hidden><div id="favList"></div></div>
+
+      <div class="tab" id="tab-recents" hidden>
+        <div class="seg"><button id="segAll" aria-pressed="true">All</button><button id="segMissed" aria-pressed="false">Missed</button></div>
+        <div id="recList"></div>
+      </div>
+
+      <div class="tab" id="tab-contacts" hidden>
+        <input class="search" id="search" type="search" placeholder="Search name or number" aria-label="Search contacts">
+        <div id="conList"></div>
+      </div>
+
+      <div class="tab dial" id="tab-keypad">
+        <div class="disp"><div class="num" id="dialNum" aria-live="polite"></div><div class="hint" id="dialHint"></div></div>
+        <div class="pad" id="pad"></div>
+        <div class="dialrow">
+          <button class="callbtn" id="callBtn" aria-label="Call" disabled></button>
+          <button class="delbtn" id="delBtn" aria-label="Delete digit"></button>
+        </div>
+      </div>
+    </div>
+
+    <nav class="tabbar" role="tablist">
+      <button role="tab" data-tab="favs" aria-selected="false"><svg viewBox="0 0 24 24"><path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg>Favourites</button>
+      <button role="tab" data-tab="recents" aria-selected="false"><svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 100 20 10 10 0 000-20zm0 18a8 8 0 110-16 8 8 0 010 16zm.5-13H11v6l5.2 3.1.8-1.3-4.5-2.7V7z"/></svg>Recents<span class="badge" id="badge" hidden>0</span></button>
+      <button role="tab" data-tab="contacts" aria-selected="false"><svg viewBox="0 0 24 24"><path d="M12 12a4 4 0 100-8 4 4 0 000 8zm0 2c-3.3 0-8 1.7-8 5v1h16v-1c0-3.3-4.7-5-8-5z"/></svg>Contacts</button>
+      <button role="tab" data-tab="keypad" aria-selected="true"><svg viewBox="0 0 24 24"><path d="M6 4a2 2 0 110 4 2 2 0 010-4zm6 0a2 2 0 110 4 2 2 0 010-4zm6 0a2 2 0 110 4 2 2 0 010-4zM6 10a2 2 0 110 4 2 2 0 010-4zm6 0a2 2 0 110 4 2 2 0 010-4zm6 0a2 2 0 110 4 2 2 0 010-4zM6 16a2 2 0 110 4 2 2 0 010-4zm6 0a2 2 0 110 4 2 2 0 010-4zm6 0a2 2 0 110 4 2 2 0 010-4z"/></svg>Keypad</button>
+    </nav>
+  </section>
+
+  <!-- ============ CALL SCREEN ============ -->
+  <section class="screen call" id="callScreen" data-mode="out" hidden>
+    <div class="who">
+      <div class="avatar big" id="cAvatar"></div>
+      <h2 id="cName"></h2>
+      <div class="cnum" id="cNum"></div>
+      <div id="cStatus"></div>
+      <div id="cHint"></div>
+      <div class="chip" id="cLangs" hidden></div>
+    </div>
+    <div class="spacer"></div>
+    <div id="log" aria-live="polite"></div>
+    <div class="ctrls">
+      <button class="cbtn red" data-show="incoming" id="declineBtn"><i></i>Decline</button>
+      <button class="cbtn green" data-show="incoming" id="acceptBtn"><i></i>Accept</button>
+      <button class="cbtn" data-show="active" id="muteBtn"><i></i><span id="muteLbl">Mute</span></button>
+      <button class="cbtn red" data-show="out active" id="endBtn"><i></i>End</button>
+    </div>
+  </section>
+
+  <div class="sheet-bg" id="sheetBg" hidden>
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="shTitle">
+      <h2 id="shTitle">New contact</h2>
+      <label for="acName">Name</label><input id="acName" maxlength="40" autocomplete="off">
+      <label for="acNum">Phone number (10 digits)</label><input id="acNum" inputmode="numeric" autocomplete="off">
+      <label for="acLang">Speaks</label><select id="acLang"></select>
+      <p class="err" id="acErr" role="alert"></p>
+      <div class="two"><button class="btn-ghost" id="acCancel">Cancel</button><button class="btn-fill" id="acSave">Save</button></div>
+    </div>
+  </div>
+  <div class="toast" id="toast" role="status" hidden></div>
+</div>
+
+<script>
+/* ---------- constants & helpers ---------- */
+const LANGS={en:{n:"English",s:"English",l:"en-IN"},hi:{n:"हिन्दी (Hindi)",s:"Hindi",l:"hi-IN"},mr:{n:"मराठी (Marathi)",s:"Marathi",l:"mr-IN"}};
+const $=id=>document.getElementById(id);
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+const IC={
+  phone:'<svg viewBox="0 0 24 24"><path d="M6.62 10.79a15.05 15.05 0 006.59 6.59l2.2-2.2a1 1 0 011.02-.24c1.12.37 2.33.57 3.57.57a1 1 0 011 1V20a1 1 0 01-1 1A17 17 0 013 4a1 1 0 011-1h3.5a1 1 0 011 1c0 1.25.2 2.45.57 3.57a1 1 0 01-.25 1.02l-2.2 2.2z"/></svg>',
+  back:'<svg viewBox="0 0 24 24"><path d="M22 3H7c-.69 0-1.23.35-1.59.88L0 12l5.41 8.11c.36.53.9.89 1.59.89h15c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-3 12.59L17.59 17 14 13.41 10.41 17 9 15.59 12.59 12 9 8.41 10.41 7 14 10.59 17.59 7 19 8.41 15.41 12 19 15.59z"/></svg>',
+  mic:'<svg viewBox="0 0 24 24"><path d="M12 14a3 3 0 003-3V5a3 3 0 10-6 0v6a3 3 0 003 3zm5-3a5 5 0 01-10 0H5a7 7 0 006 6.92V21h2v-3.08A7 7 0 0019 11h-2z"/></svg>',
+  micOff:'<svg viewBox="0 0 24 24"><path d="M12 14a3 3 0 003-3V5a3 3 0 10-6 0v6a3 3 0 003 3zm5-3a5 5 0 01-10 0H5a7 7 0 006 6.92V21h2v-3.08A7 7 0 0019 11h-2z"/><path d="M3.3 4.7L4.7 3.3l16 16-1.4 1.4z"/></svg>',
+  starO:'<svg viewBox="0 0 24 24" style="fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round"><path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg>',
+  starF:'<svg viewBox="0 0 24 24"><path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg>',
+  trash:'<svg viewBox="0 0 24 24"><path d="M6 19a2 2 0 002 2h8a2 2 0 002-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg>'
+};
+const KEYS=[["1",""],["2","ABC"],["3","DEF"],["4","GHI"],["5","JKL"],["6","MNO"],["7","PQRS"],["8","TUV"],["9","WXYZ"],["*",""],["0","+"],["#",""]];
+
+const store={
+  get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(_){return d}},
+  set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(_){}}
+};
+const digits=s=>String(s||"").replace(/\D/g,"");
+function normalize(s){let d=digits(s);if(d.length===12&&d.startsWith("91"))d=d.slice(2);else if(d.length===11&&d.startsWith("0"))d=d.slice(1);return d.slice(0,10)}
+const fmt=n=>n.length>5?n.slice(0,5)+" "+n.slice(5):n;
+const isValid=n=>/^\d{10}$/.test(n);
+const pad2=n=>String(n).padStart(2,"0");
+function h(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e}
+const initials=n=>{const p=String(n).trim().split(/\s+/).filter(Boolean);return ((p[0]||"?")[0]+(p.length>1?p[p.length-1][0]:"")).toUpperCase()};
+const hue=s=>{let x=0;for(const c of String(s))x=(x*31+c.charCodeAt(0))%360;return x};
+function paintAvatar(el,name,seed){el.textContent=/\d/.test(name)&&!/[a-zA-Zऀ-ॿ]/.test(name)?"#":initials(name);el.style.background=`hsl(${hue(seed)} 45% 42%)`}
+
+let toastT;
+function toast(msg){const t=$("toast");t.textContent=msg;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,3200)}
+
+/* ---------- sounds (generated, no files) ---------- */
+let actx=null,ringIv=null;
+function ac(){try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();if(actx.state==="suspended")actx.resume()}catch(_){}return actx}
+function beep(freqs,dur,vol){
+  const c=ac();if(!c)return;const t=c.currentTime,g=c.createGain();
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.01);g.gain.setValueAtTime(vol,t+dur-.02);g.gain.linearRampToValueAtTime(0,t+dur);
+  g.connect(c.destination);
+  freqs.forEach(f=>{const o=c.createOscillator();o.frequency.value=f;o.connect(g);o.start(t);o.stop(t+dur+.02)});
+}
+const ROW=[697,770,852,941],COL=[1209,1336,1477];
+function dtmf(k){const i=KEYS.findIndex(x=>x[0]===k);if(i>=0)beep([ROW[Math.floor(i/3)],COL[i%3]],.12,.07)}
+function startRing(kind){
+  stopRing();
+  const play=()=>{
+    if(kind==="back")beep([440,480],1.2,.05);
+    else{beep([880,660],.35,.08);setTimeout(()=>beep([880,660],.35,.08),450);if(navigator.vibrate)navigator.vibrate([300,150,300])}
+  };
+  play();ringIv=setInterval(play,kind==="back"?3000:2500);
+}
+function stopRing(){clearInterval(ringIv);ringIv=null;if(navigator.vibrate)navigator.vibrate(0)}
+function unlockAudio(){new Audio("data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=").play().catch(()=>{});ac()}
+
+/* ---------- state ---------- */
+let me=null,contacts=[],online=new Set(),busy=new Set();
+let ringWs=null,signedOut=false,reconnectT=null;
+let call=null,hideT=null,timerIv=null;
+let tab="keypad",dial="",editMode=false,recentFilter="all",missedUnseen=0;
+let speakN=0,curAudio=null;
+
+/* ---------- per-number storage ---------- */
+const recentsKey=()=>"vb_recents_"+me.number,favsKey=()=>"vb_favs_"+me.number;
+const getRecents=()=>store.get(recentsKey(),[]);
+const getFavs=()=>store.get(favsKey(),[]);
+const isFav=n=>getFavs().includes(n);
+function toggleFav(n){const f=getFavs();const i=f.indexOf(n);i>=0?f.splice(i,1):f.push(n);store.set(favsKey(),f);renderAll()}
+function logRecent(number,name,dir,dur){
+  const r=getRecents();r.unshift({number,name,dir,ts:Date.now(),dur:dur||0});store.set(recentsKey(),r.slice(0,100));
+  if(dir==="missed"){missedUnseen++}
+  renderAll();
+}
+const contactBy=n=>contacts.find(c=>c.number===n);
+const nameOf=(n,fallback)=>(contactBy(n)||{}).name||fallback||fmt(n);
+
+/* ---------- sign-in ---------- */
+for(const k in LANGS){$("rLang").add(new Option(LANGS[k].n,k));$("acLang").add(new Option(LANGS[k].n,k))}
+if(!SR)$("srWarn").hidden=false;
+const last=store.get("vb_last",{});
+$("rName").value=last.name||"";$("rNum").value=last.number||"";$("rLang").value=last.lang||"en";
+for(const id of ["rNum","acNum"])$(id).addEventListener("input",e=>{e.target.value=normalize(e.target.value)});
+
+$("rGo").onclick=()=>{
+  unlockAudio();
+  const name=$("rName").value.replace(/[\/\\?#%]/g,"").trim(),number=normalize($("rNum").value),lang=$("rLang").value;
+  if(!name){$("rErr").textContent="Enter your name.";return}
+  if(!isValid(number)){$("rErr").textContent="Phone number must be exactly 10 digits.";return}
+  $("rErr").textContent="";
+  me={name,number,lang};
+  store.set("vb_last",me);
+  try{sessionStorage.setItem("vb_session",JSON.stringify(me))}catch(_){}
+  enterApp();
+};
+function renderDemoChips(){
+  const box=$("demoChips");box.textContent="";
+  contacts.forEach(c=>{
+    const b=h("button","",c.name+" · "+fmt(c.number));
+    b.onclick=()=>{$("rName").value=c.name;$("rNum").value=c.number;$("rLang").value=c.lang};
+    box.append(b);
+  });
+}
+function enterApp(){
+  signedOut=false;
+  $("reg").hidden=true;$("home").hidden=false;
+  $("meText").textContent=me.name+" · "+fmt(me.number);
+  dial="";editMode=false;missedUnseen=0;
+  connectRing();showTab("keypad");loadContacts();
+}
+$("meBtn").onclick=()=>{
+  if(call){toast("End the call first");return}
+  if(!confirm("Sign out of "+fmt(me.number)+"?"))return;
+  signedOut=true;try{ringWs&&ringWs.close()}catch(_){}
+  try{sessionStorage.removeItem("vb_session")}catch(_){}
+  online=new Set();busy=new Set();me=null;
+  $("home").hidden=true;$("reg").hidden=false;
+  const l=store.get("vb_last",{});$("rName").value=l.name||"";$("rNum").value=l.number||"";$("rLang").value=l.lang||"en";
+};
+
+/* ---------- ring (signaling) socket ---------- */
+function connectRing(){
+  clearTimeout(reconnectT);
+  const proto=location.protocol==="https:"?"wss":"ws";
+  const w=new WebSocket(`${proto}://${location.host}/ring/${me.number}?name=${encodeURIComponent(me.name)}&lang=${me.lang}`);
+  ringWs=w;
+  w.onopen=()=>{setLine(true);if(call)sendRing({type:"status",busy:true})};
+  w.onmessage=e=>{try{handleRing(JSON.parse(e.data))}catch(_){}};
+  w.onclose=()=>{
+    if(ringWs!==w)return;
+    setLine(false);online=new Set();busy=new Set();refreshPresence();
+    if(!signedOut&&me)reconnectT=setTimeout(connectRing,2000);
+  };
+}
+const sendRing=o=>{if(ringWs&&ringWs.readyState===1)ringWs.send(JSON.stringify(o))};
+function setLine(on){$("meDot").className="sdot"+(on?" on":"");$("meBtn").title=on?"Online – tap to switch number":"Offline – reconnecting…"}
+function refreshPresence(){renderDial();renderContacts();renderFavs()}
+
+function handleRing(m){
+  switch(m.type){
+    case "online":online=new Set(m.numbers||[]);busy=new Set(m.busy||[]);refreshPresence();break;
+    case "ringing":
+      if(call&&call.state==="calling"&&call.peer===m.to){
+        if(!call.name)call.name=m.name||"";call.lang=m.lang;paintCall();setStatus("Ringing…");startRing("back");
+      }break;
+    case "unavailable":
+      if(call&&call.state==="calling"&&call.peer===m.to)
+        endCall(m.reason==="busy"?"Line busy":m.reason==="invalid"?"Invalid number":"Not reachable – they're not online");
+      break;
+    case "incoming":onIncoming(m);break;
+    case "accepted":
+      if(call&&call.state==="calling"&&call.peer===m.from){
+        stopRing();clearTimeout(call.ringTimer);call.state="connecting";call.room=m.room;
+        setMode("active");setStatus("Connecting…");joinRoom();
+      }break;
+    case "declined":
+      if(call&&call.state==="calling"&&call.peer===m.from)endCall(m.reason==="busy"?"Line busy":"Call declined");
+      break;
+    case "cancelled":
+      if(call&&call.state==="incoming"&&call.peer===m.from)endCall("Missed call",{kind:"missed"});
+      break;
+    case "replaced":
+      signedOut=true;toast("This number was opened on another device.");
+      if(call)endCall("Signed out");
+      $("home").hidden=true;$("reg").hidden=false;me=null;break;
+  }
+}
+
+/* ---------- placing / receiving calls ---------- */
+function startCall(number){
+  if(call)return;
+  if(!SR){toast("This browser has no speech recognition. Open the site in Chrome or Edge.");return}
+  number=normalize(number);
+  if(!isValid(number)){toast("Enter a valid 10-digit number");return}
+  if(number===me.number){toast("That's your own number");return}
+  if(!ringWs||ringWs.readyState!==1){toast("You're offline – reconnecting…");return}
+  unlockAudio();
+  const c=contactBy(number);
+  call={peer:number,name:c?c.name:"",lang:c?c.lang:null,dir:"out",state:"calling",room:null,micOn:true,answered:false};
+  showCall("out");setStatus("Calling…");
+  sendRing({type:"status",busy:true});
+  sendRing({type:"call",to:number});
+  call.ringTimer=setTimeout(()=>{if(call&&call.state==="calling"){sendRing({type:"cancel",to:call.peer});endCall("No answer")}},45000);
+}
+function onIncoming(m){
+  if(call){sendRing({type:"decline",to:m.from,reason:"busy"});return}
+  const c=contactBy(m.from);
+  call={peer:m.from,name:c?c.name:(m.name||""),lang:m.lang,dir:"in",state:"incoming",room:m.room,micOn:true,answered:false};
+  showCall("incoming");setStatus("Incoming call…");startRing("tone");
+  sendRing({type:"status",busy:true});
+  document.title="📞 Incoming call – VoiceBridge";
+}
+$("acceptBtn").onclick=()=>{
+  if(!call||call.state!=="incoming")return;
+  if(!SR){toast("This browser has no speech recognition. Open the site in Chrome or Edge.");return}
+  unlockAudio();stopRing();
+  call.state="connecting";call.answered=true;
+  sendRing({type:"accept",to:call.peer});
+  setMode("active");setStatus("Connecting…");joinRoom();
+};
+$("declineBtn").onclick=()=>{if(!call||call.state!=="incoming")return;sendRing({type:"decline",to:call.peer});endCall("Declined")};
+$("endBtn").onclick=()=>{
+  if(!call)return;
+  if(call.state==="calling")sendRing({type:"cancel",to:call.peer});
+  endCall("Call ended");
+};
+$("muteBtn").onclick=()=>{
+  if(!call)return;
+  call.micOn=!call.micOn;
+  $("muteLbl").textContent=call.micOn?"Mute":"Unmute";
+  $("muteBtn").classList.toggle("on",!call.micOn);
+  $("muteBtn").firstChild.innerHTML=call.micOn?IC.mic:IC.micOff;
+  if(call.micOn){try{call.rec.start()}catch(_){}}else{try{call.rec.stop()}catch(_){}}
+};
+
+/* ---------- the translated call itself (same logic as before) ---------- */
+function joinRoom(){
+  const proto=location.protocol==="https:"?"wss":"ws";
+  const w=new WebSocket(`${proto}://${location.host}/ws/${encodeURIComponent(call.room)}/${encodeURIComponent(me.name)}?lang=${me.lang}`);
+  call.ws=w;
+  w.onopen=()=>{
+    startRec();
+    call.joinTimer=setTimeout(()=>{if(call&&!call.connectedAt)endCall("Couldn't connect")},30000);
+  };
+  w.onmessage=e=>{if(call&&call.ws===w)handleRoom(JSON.parse(e.data))};
+  w.onclose=()=>{if(call&&call.ws===w)endCall("Call ended")};
+}
+function handleRoom(m){
+  if(m.type==="presence"){
+    if(m.peers.length>1){
+      if(!call.connectedAt){
+        call.connectedAt=Date.now();call.state="incall";clearTimeout(call.joinTimer);
+        $("cStatus").textContent="00:00";hint("Connected – start talking");
+        timerIv=setInterval(tick,1000);
+      }
+    }else if(call.connectedAt)endCall("Call ended");
+  }else if(m.type==="error"){
+    endCall(m.message||"Call failed");
+  }else if(m.type==="notice"){
+    hint(m.message);
+  }else if(m.type==="translation"){
+    const d=add("them",m.translated,m.from+" said: "+m.original);
+    const b=h("button","pv","Play voice");
+    b.onclick=()=>speak(m.translated,m.tgt_lang);
+    d.append(b);
+    speak(m.translated,m.tgt_lang);
+  }
+}
+function tick(){
+  if(!call||!call.connectedAt)return;
+  const s=Math.floor((Date.now()-call.connectedAt)/1000);
+  $("cStatus").textContent=pad2(Math.floor(s/60))+":"+pad2(s%60);
+}
+
+function startRec(){
+  const r=new SR();r.lang=LANGS[me.lang].l;r.continuous=true;r.interimResults=true;
+  call.rec=r;
+  r.onresult=e=>{
+    if(!call||speakN>0||!call.micOn)return;
+    for(let i=e.resultIndex;i<e.results.length;i++){
+      const res=e.results[i],text=res[0].transcript.trim(),final=res.isFinal;
+      if(!text)continue;
+      if(final&&call.ws&&call.ws.readyState===1)call.ws.send(JSON.stringify({type:"speech",text,final:true}));
+      showYou(text,final);
+    }
+  };
+  r.onend=()=>{
+    if(call&&call.rec===r&&call.micOn&&call.ws&&call.ws.readyState===1)
+      setTimeout(()=>{if(call&&call.rec===r&&call.micOn){try{r.start()}catch(_){}}},400);
+  };
+  r.onerror=e=>{
+    if(e.error==="no-speech"||e.error==="aborted")return;
+    hint(e.error==="not-allowed"?"Microphone blocked – allow mic access in the address bar":"Mic problem: "+e.error);
+  };
+  try{r.start()}catch(_){}
+}
+function stopRec(){if(call){call.micOn=false;try{call.rec&&call.rec.stop()}catch(_){}}}
+
+let interimEl=null;
+function showYou(text,final){
+  if(!interimEl)interimEl=add("you",text);
+  interimEl.firstChild.textContent=text;
+  interimEl.classList.toggle("interim",!final);
+  if(final)interimEl=null;
+}
+function add(cls,text,note){
+  const d=h("div","msg "+cls);d.append(h("span","",text));
+  if(note!==undefined)d.append(h("small","",note));
+  $("log").append(d);d.scrollIntoView({block:"end"});return d;
+}
+function speak(text,code){
+  if(!text)return;
+  speakN++;
+  let finished=false;
+  const done=()=>{if(!finished){finished=true;speakN=Math.max(0,speakN-1)}};
+  const a=new Audio("/api/tts?lang="+code+"&text="+encodeURIComponent(text));
+  curAudio=a;
+  a.onended=()=>{done();hint("")};
+  a.onerror=()=>{hint("Voice file failed to load");done()};
+  a.play()
+    .then(()=>hint("Playing translated voice…"))
+    .catch(err=>{hint("Browser blocked sound ("+err.name+"). Tap Play voice on the message.");done()});
+  setTimeout(done,20000);
+}
+
+/* ---------- call screen helpers ---------- */
+function setMode(m){$("callScreen").dataset.mode=m}
+function setStatus(t){$("cStatus").textContent=t}
+function hint(t){$("cHint").textContent=t}
+function paintCall(){
+  const name=call.name||fmt(call.peer);
+  $("cName").textContent=name;
+  $("cNum").textContent=call.name?fmt(call.peer):"";
+  paintAvatar($("cAvatar"),name,call.peer);
+  const lc=$("cLangs");
+  if(call.lang&&LANGS[call.lang]){lc.textContent=LANGS[me.lang].s+" ⇄ "+LANGS[call.lang].s;lc.hidden=false}else lc.hidden=true;
+}
+function showCall(mode){
+  clearTimeout(hideT);
+  document.querySelectorAll("#callScreen .ctrls [data-show]").forEach(b=>b.style.display="");
+  delete $("callScreen").dataset.ended;
+  $("log").textContent="";interimEl=null;
+  $("muteLbl").textContent="Mute";$("muteBtn").classList.remove("on");
+  hint("");
+  paintCall();setMode(mode);
+  $("callScreen").hidden=false;
+}
+function endCall(msg,opts){
+  if(!call)return;
+  opts=opts||{};
+  const c=call;call=null;
+  clearTimeout(c.ringTimer);clearTimeout(c.joinTimer);clearInterval(timerIv);timerIv=null;
+  stopRing();
+  try{c.micOn=false;c.rec&&c.rec.stop()}catch(_){}
+  if(c.ws){c.ws.onclose=null;try{c.ws.close()}catch(_){}}
+  try{curAudio&&curAudio.pause()}catch(_){}
+  speakN=0;interimEl=null;
+  sendRing({type:"status",busy:false});
+  document.title="VoiceBridge – speak your language, be heard in theirs";
+  const dur=c.connectedAt?Math.round((Date.now()-c.connectedAt)/1000):0;
+  logRecent(c.peer,c.name,opts.kind||(c.dir==="out"?"out":"in"),dur);
+  setStatus(msg);hint("");setMode("out");
+  document.querySelectorAll("#callScreen .ctrls [data-show]").forEach(b=>b.style.display="none");
+  $("callScreen").dataset.ended="1";
+  hideT=setTimeout(()=>{
+    $("callScreen").hidden=true;
+    document.querySelectorAll("#callScreen .ctrls [data-show]").forEach(b=>b.style.display="");
+    delete $("callScreen").dataset.ended;
+  },1500);
+}
+
+/* ---------- tabs ---------- */
+const TITLES={favs:"Favourites",recents:"Recents",contacts:"Contacts",keypad:"Keypad"};
+function showTab(t){
+  tab=t;
+  for(const id in TITLES)$("tab-"+id).hidden=id!==t;
+  document.querySelectorAll(".tabbar button").forEach(b=>b.setAttribute("aria-selected",b.dataset.tab===t));
+  $("title").textContent=TITLES[t];
+  $("clearBtn").hidden=t!=="recents";
+  $("editBtn").hidden=t!=="contacts";
+  $("addBtn").hidden=t!=="contacts";
+  if(t==="recents")missedUnseen=0;
+  if(t!=="contacts")editMode=false;
+  if(t==="contacts")loadContacts();
+  renderAll();
+}
+document.querySelectorAll(".tabbar button").forEach(b=>b.onclick=()=>showTab(b.dataset.tab));
+
+/* ---------- keypad ---------- */
+const padEl=$("pad");
+KEYS.forEach(([k,sub])=>{
+  const b=h("button","key"+(k==="*"||k==="#"?" dim":""));
+  b.append(h("b","",k),h("small","",sub));
+  b.setAttribute("aria-label",k);
+  b.onclick=()=>pressKey(k);
+  padEl.append(b);
+});
+$("callBtn").innerHTML=IC.phone;$("delBtn").innerHTML=IC.back;
+$("declineBtn").firstChild.innerHTML=IC.phone;$("acceptBtn").firstChild.innerHTML=IC.phone;
+$("endBtn").firstChild.innerHTML=IC.phone;$("muteBtn").firstChild.innerHTML=IC.mic;
+function pressKey(k){
+  dtmf(k);
+  if(!/^\d$/.test(k))return;           // only digits are dialed
+  if(dial.length>=10){const n=$("dialNum");n.classList.remove("shake");void n.offsetWidth;n.classList.add("shake");return}
+  dial+=k;renderDial();
+}
+function backspace(){dial=dial.slice(0,-1);renderDial()}
+$("delBtn").onclick=backspace;
+let delT;
+$("delBtn").onpointerdown=()=>{delT=setTimeout(()=>{dial="";renderDial()},600)};
+for(const ev of ["pointerup","pointerleave","pointercancel"])$("delBtn").addEventListener(ev,()=>clearTimeout(delT));
+$("callBtn").onclick=()=>startCall(dial);
+function renderDial(){
+  if(!me)return;
+  $("dialNum").textContent=fmt(dial);
+  const hn=$("dialHint");hn.className="hint";
+  if(!dial)hn.textContent="Enter a 10-digit mobile number";
+  else if(dial.length<10){const r=10-dial.length;hn.textContent=r+" more digit"+(r>1?"s":"")}
+  else if(dial===me.number){hn.textContent="That's your own number";hn.classList.add("bad")}
+  else{
+    const c=contactBy(dial);
+    hn.textContent=(c?c.name:"New number")+" · "+(busy.has(dial)?"on another call":online.has(dial)?"online":"offline");
+  }
+  $("callBtn").disabled=!(isValid(dial)&&dial!==me.number);
+  $("delBtn").style.visibility=dial?"visible":"hidden";
+}
+document.addEventListener("keydown",e=>{
+  if(!me||call||tab!=="keypad"||$("home").hidden||!$("sheetBg").hidden)return;
+  if(/^(INPUT|SELECT|TEXTAREA)$/.test((e.target.tagName||"")))return;
+  if(/^\d$/.test(e.key))pressKey(e.key);
+  else if(e.key==="Backspace")backspace();
+  else if(e.key==="Enter"&&!$("callBtn").disabled)startCall(dial);
+});
+document.addEventListener("paste",e=>{
+  if(!me||call||tab!=="keypad"||$("home").hidden||!$("sheetBg").hidden)return;
+  if(/^(INPUT|SELECT|TEXTAREA)$/.test((e.target.tagName||"")))return;
+  dial=normalize((e.clipboardData||window.clipboardData).getData("text"));renderDial();
+});
+
+/* ---------- lists ---------- */
+function contactRow(c){
+  const row=h("div","row");row.tabIndex=0;row.setAttribute("role","button");row.setAttribute("aria-label","Call "+c.name);
+  const av=h("div","avatar");paintAvatar(av,c.name,c.number);
+  if(online.has(c.number))av.append(h("span","presence"+(busy.has(c.number)?" busy":"")));
+  const mid=h("div","mid");
+  mid.append(h("div","nm",c.name),h("div","sb",fmt(c.number)+(LANGS[c.lang]?" · "+LANGS[c.lang].s:"")));
+  row.append(av,mid);
+  const acts=h("div","acts");
+  if(editMode){
+    const d=h("button","ib del");d.innerHTML=IC.trash;d.setAttribute("aria-label","Delete "+c.name);
+    d.onclick=e=>{e.stopPropagation();removeContact(c)};acts.append(d);
+  }else{
+    const fav=isFav(c.number);
+    const s=h("button","ib"+(fav?" on":""));s.innerHTML=fav?IC.starF:IC.starO;s.setAttribute("aria-label",(fav?"Remove ":"Add ")+c.name+(fav?" from":" to")+" favourites");
+    s.onclick=e=>{e.stopPropagation();toggleFav(c.number)};
+    const g=h("button","ib go");g.innerHTML=IC.phone;g.setAttribute("aria-label","Call "+c.name);
+    g.onclick=e=>{e.stopPropagation();startCall(c.number)};
+    acts.append(s,g);
+  }
+  row.append(acts);
+  row.onclick=()=>{if(!editMode)startCall(c.number)};
+  row.onkeydown=e=>{if(e.key==="Enter"&&e.target===row)row.onclick()};
+  return row;
+}
+function renderContacts(){
+  if(!me)return;
+  const box=$("conList");box.textContent="";
+  const q=$("search").value.trim().toLowerCase(),qd=digits(q);
+  const list=contacts.filter(c=>c.number!==me.number&&(!q||c.name.toLowerCase().includes(q)||(qd&&c.number.includes(qd))))
+    .sort((a,b)=>a.name.localeCompare(b.name));
+  if(!list.length){box.append(h("div","empty",contacts.length?"No matching contacts.":"No contacts yet. Tap + to add one."));return}
+  let letter="";
+  list.forEach(c=>{
+    const l=c.name[0].toUpperCase();
+    if(l!==letter){letter=l;box.append(h("div","sec",l))}
+    box.append(contactRow(c));
+  });
+}
+function renderFavs(){
+  if(!me)return;
+  const box=$("favList");box.textContent="";
+  const favs=getFavs().filter(n=>n!==me.number);
+  if(!favs.length){box.append(h("div","empty","No favourites yet. Tap the ☆ next to a contact to add one."));return}
+  favs.forEach(n=>box.append(contactRow(contactBy(n)||{name:fmt(n),number:n,lang:""})));
+}
+function timeLabel(ts){
+  const d=new Date(ts),now=new Date();
+  if(d.toDateString()===now.toDateString())return d.toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"});
+  if(now-d<6*864e5)return d.toLocaleDateString([],{weekday:"short"});
+  return d.toLocaleDateString([],{day:"2-digit",month:"2-digit",year:"2-digit"});
+}
+function renderRecents(){
+  if(!me)return;
+  const box=$("recList");box.textContent="";
+  const items=getRecents().filter(r=>recentFilter==="all"||r.dir==="missed");
+  if(!items.length){box.append(h("div","empty",recentFilter==="all"?"No recent calls. Dial a number or pick a contact.":"No missed calls."));return}
+  items.forEach(r=>{
+    const row=h("div","row");row.tabIndex=0;row.setAttribute("role","button");
+    const name=nameOf(r.number,r.name);
+    row.setAttribute("aria-label","Call "+name);
+    const av=h("div","avatar");paintAvatar(av,name,r.number);
+    const mid=h("div","mid");
+    mid.append(h("div","nm"+(r.dir==="missed"?" missed":""),name));
+    const lbl={out:"↗ Outgoing",in:"↙ Incoming",missed:"↙ Missed"}[r.dir]||"";
+    mid.append(h("div","sb",lbl+" · "+fmt(r.number)+(r.dur?" · "+pad2(Math.floor(r.dur/60))+":"+pad2(r.dur%60):"")));
+    const t=h("div","acts",timeLabel(r.ts));
+    row.append(av,mid,t);
+    row.onclick=()=>startCall(r.number);
+    row.onkeydown=e=>{if(e.key==="Enter")row.onclick()};
+    box.append(row);
+  });
+}
+function updateBadge(){const b=$("badge");b.hidden=!(missedUnseen>0&&tab!=="recents");b.textContent=missedUnseen}
+function renderAll(){renderDial();renderContacts();renderFavs();renderRecents();updateBadge()}
+
+$("search").oninput=renderContacts;
+$("segAll").onclick=()=>{recentFilter="all";$("segAll").setAttribute("aria-pressed","true");$("segMissed").setAttribute("aria-pressed","false");renderRecents()};
+$("segMissed").onclick=()=>{recentFilter="missed";$("segAll").setAttribute("aria-pressed","false");$("segMissed").setAttribute("aria-pressed","true");renderRecents()};
+$("clearBtn").onclick=()=>{if(confirm("Clear all recent calls?")){store.set(recentsKey(),[]);renderAll()}};
+$("editBtn").onclick=()=>{editMode=!editMode;$("editBtn").textContent=editMode?"Done":"Edit";renderContacts()};
+
+/* ---------- contacts (JSON database on the server) ---------- */
+async function loadContacts(){
+  try{const r=await fetch("/api/contacts");if(!r.ok)throw 0;contacts=await r.json()}
+  catch(_){toast("Couldn't load contacts from the server")}
+  renderDemoChips();if(me)renderAll();
+}
+async function removeContact(c){
+  if(!confirm("Delete "+c.name+"?"))return;
+  try{
+    const r=await fetch("/api/contacts/"+c.number,{method:"DELETE"});
+    if(!r.ok)throw 0;
+    contacts=contacts.filter(x=>x.number!==c.number);
+    store.set(favsKey(),getFavs().filter(n=>n!==c.number));
+    renderAll();
+  }catch(_){toast("Couldn't delete – server not reachable")}
+}
+function openSheet(){$("acName").value="";$("acNum").value="";$("acLang").value="en";$("acErr").textContent="";$("sheetBg").hidden=false;$("acName").focus()}
+function closeSheet(){$("sheetBg").hidden=true}
+$("addBtn").onclick=openSheet;
+$("acCancel").onclick=closeSheet;
+$("sheetBg").onclick=e=>{if(e.target===$("sheetBg"))closeSheet()};
+$("acSave").onclick=async()=>{
+  const name=$("acName").value.trim(),number=normalize($("acNum").value),lang=$("acLang").value,err=$("acErr");
+  if(!name){err.textContent="Enter a name.";return}
+  if(!isValid(number)){err.textContent="Phone number must be exactly 10 digits.";return}
+  if(number===me.number){err.textContent="That's your own number.";return}
+  try{
+    const r=await fetch("/api/contacts",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name,number,lang})});
+    const d=await r.json().catch(()=>({}));
+    if(!r.ok){err.textContent=typeof d.detail==="string"?d.detail:"Couldn't save contact.";return}
+    contacts.push(d);closeSheet();renderAll();
+  }catch(_){err.textContent="Server not reachable."}
+};
+
+/* ---------- boot ---------- */
+window.addEventListener("beforeunload",()=>{signedOut=true;try{ringWs&&ringWs.close()}catch(_){}});
+(async function boot(){
+  let s=null;try{s=JSON.parse(sessionStorage.getItem("vb_session")||"null")}catch(_){}
+  await loadContacts();
+  if(s&&s.name&&isValid(s.number)&&LANGS[s.lang]){me=s;enterApp()}
+})();
+</script>
+</body>
+</html>
