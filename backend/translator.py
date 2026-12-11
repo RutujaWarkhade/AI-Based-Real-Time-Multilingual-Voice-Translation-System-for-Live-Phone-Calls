@@ -13,7 +13,25 @@ LANGUAGES = {
 
 MYMEMORY_CODES = {"en": "en-GB", "hi": "hi-IN", "mr": "mr-IN"}
 MYMEMORY_EMAIL = os.getenv("MYMEMORY_EMAIL")  # optional, raises daily limit to 50k chars
+AZURE_KEY = os.getenv("AZURE_TRANSLATOR_KEY", "").strip()
+AZURE_REGION = os.getenv("AZURE_TRANSLATOR_REGION", "").strip()  # e.g. centralindia
 _sem = asyncio.Semaphore(2)
+
+print("Azure translator:", "configured" if AZURE_KEY else "NOT configured (no key)")
+
+
+def _azure(text, src, tgt):
+    if not AZURE_KEY:
+        raise RuntimeError("Azure key not set")
+    url = ("https://api.cognitive.microsofttranslator.com/translate?"
+           + urllib.parse.urlencode({"api-version": "3.0", "from": src, "to": tgt}))
+    headers = {"Ocp-Apim-Subscription-Key": AZURE_KEY, "Content-Type": "application/json"}
+    if AZURE_REGION:
+        headers["Ocp-Apim-Subscription-Region"] = AZURE_REGION
+    req = urllib.request.Request(url, data=json.dumps([{"Text": text}]).encode("utf-8"), headers=headers)
+    with urllib.request.urlopen(req, timeout=8) as r:
+        data = json.loads(r.read().decode("utf-8"))
+    return data[0]["translations"][0]["text"]
 
 
 def _google_gtx(text, src, tgt):
@@ -39,7 +57,7 @@ def _mymemory(text, src, tgt):
 @lru_cache(maxsize=2048)
 def _translate_sync(text: str, src: str, tgt: str) -> str:
     errors = []
-    for fn in (_google_gtx, _google_deep, _mymemory):
+    for fn in (_azure, _google_gtx, _google_deep, _mymemory):
         try:
             out = fn(text, src, tgt)
             if out and out.strip():
